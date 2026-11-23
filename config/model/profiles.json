@@ -1,0 +1,24 @@
+{
+  "active_profile": "offline",
+  "embedding": {
+    "url": "",
+    "model": "BAAI/bge-small-zh-v1.5",
+    "cache_dir": ".model-cache/fastembed"
+  },
+  "profiles": {
+    "offline": {
+      "base_url": "",
+      "model": "",
+      "temperature": 0.4,
+      "timeout_seconds": 35
+    },
+    "deepseek": {
+      "base_url": "https://api.deepseek.com",
+      "model": "deepseek-v4-pro",
+      "reasoning_effort": "low",
+      "temperature": 0.4,
+      "timeout_seconds": 35,
+      "json_output": true
+    }
+  }
+}

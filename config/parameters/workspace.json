@@ -1,0 +1,36 @@
+{
+  "single": {
+    "size": 1,
+    "mode": "strict",
+    "policy": "related",
+    "skill": "basic",
+    "generation_attempts": 2,
+    "target_candidates": 3,
+    "display_limit": 4
+  },
+  "verse": {
+    "scheme": "ABAB",
+    "size": 2,
+    "mode": "strict",
+    "min_bpm": 40,
+    "max_bpm": 240,
+    "rewrite_rounds": 2,
+    "words_per_group": 8
+  },
+  "retrieval": {
+    "size": 2,
+    "mode": "strict",
+    "default_limit": 20,
+    "max_limit": 50
+  },
+  "limits": {
+    "text": 5000,
+    "line_text": 500,
+    "target": 120,
+    "intent": 600,
+    "context": 2500,
+    "reply": 1000,
+    "search_query": 160,
+    "avoid": 250
+  }
+}

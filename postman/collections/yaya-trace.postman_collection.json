@@ -1,0 +1,172 @@
+{
+  "info": {
+    "name": "Yaya · 本地运行轨迹",
+    "description": "用本地 Collection Runner 依次发起双押检索、读取该请求的 JSONL 轨迹，再查看最近事件。默认地址 127.0.0.1:8766。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8766"
+    },
+    {
+      "key": "trace_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1 · 发起双押检索",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/rhyme/search",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "rhyme",
+            "search"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"target\": \"星光\",\n  \"size\": 2,\n  \"mode\": \"strict\",\n  \"context\": \"冬夜 离别\",\n  \"limit\": 8\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"检索返回 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const result = pm.response.json();",
+              "  pm.collectionVariables.set(\"trace_id\", result.trace_id);",
+              "  pm.test(\"Trace ID 返回在正文和响应头\", () => {",
+              "    pm.expect(result.trace_id).to.match(/^[0-9a-f]{32}$/);",
+              "    pm.expect(pm.response.headers.get(\"X-Trace-Id\")).to.eql(result.trace_id);",
+              "  });",
+              "  pm.test(\"Milvus 返回严格双押且执行向量排序\", () => {",
+              "    pm.expect(result.source).to.eql(\"milvus\");",
+              "    pm.expect(result.rhyme_key).to.eql(\"ing|uang\");",
+              "    pm.expect(result.ranking).to.eql(\"semantic\");",
+              "    pm.expect(result.matches.some(row => row.text === \"冰霜\")).to.be.true;",
+              "    pm.expect(result.matches.every(row => Number.isFinite(row.score))).to.be.true;",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 · 按 Trace ID 查落盘轨迹",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/traces?trace_id={{trace_id}}&limit=30",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "traces"
+          ],
+          "query": [
+            {
+              "key": "trace_id",
+              "value": "{{trace_id}}"
+            },
+            {
+              "key": "limit",
+              "value": "30"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"轨迹接口返回 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const result = pm.response.json();",
+              "  const events = result.events;",
+              "  pm.test(\"同一次请求有完整开始、检索、结束事件\", () => {",
+              "    pm.expect(result.trace_id).to.eql(pm.collectionVariables.get(\"trace_id\"));",
+              "    pm.expect(events.every(row => row.trace_id === result.trace_id)).to.be.true;",
+              "    pm.expect(events.map(row => row.event)).to.eql([\"request.started\",\"rhyme.retrieved\",\"request.finished\"]);",
+              "    pm.expect(events[events.length - 1].http_status).to.eql(200);",
+              "  });",
+              "  pm.test(\"落盘事件带韵键、相似度和毫秒耗时\", () => {",
+              "    const lookup = events.find(row => row.event === \"rhyme.retrieved\");",
+              "    pm.expect(lookup.rhyme_key).to.eql(\"ing|uang\");",
+              "    pm.expect(lookup.scores).to.be.an(\"array\").and.not.empty;",
+              "    pm.expect(lookup.scores.every(Number.isFinite)).to.be.true;",
+              "    pm.expect(lookup.duration_ms).to.be.at.least(0);",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 · 查看最近 30 条事件",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/traces?limit=30",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "traces"
+          ],
+          "query": [
+            {
+              "key": "limit",
+              "value": "30"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"最近事件查询可用\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  const result = pm.response.json();",
+              "  pm.expect(result.events).to.be.an(\"array\");",
+              "  pm.expect(result.count).to.eql(result.events.length);",
+              "  pm.expect(result.count).to.be.at.most(30);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+services:
+  milvus:
+    image: milvusdb/milvus:v3.0.6
+    container_name: yaya-char-milvus
+    command: ["milvus", "run", "standalone"]
+    cpus: 2
+    mem_limit: 2g
+    environment:
+      ETCD_USE_EMBED: "true"
+      ETCD_DATA_DIR: /var/lib/milvus/etcd
+      ETCD_CONFIG_PATH: /milvus/configs/embedEtcd.yaml
+      COMMON_STORAGETYPE: local
+      DEPLOY_MODE: STANDALONE
+      GOMEMLIMIT: 1200MiB
+    volumes:
+      - data_v3:/var/lib/milvus
+      - ./embedded-etcd.yaml:/milvus/configs/embedEtcd.yaml:ro
+    ports:
+      - "127.0.0.1:19530:19530"
+      - "127.0.0.1:9091:9091"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9091/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+
+volumes:
+  data_v3:
